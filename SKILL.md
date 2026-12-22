@@ -30,6 +30,7 @@ What a sanitizing viewer does, and why each rule exists:
 2. **No inline `<svg>` in the output.** Viewers break `viewBox`, `text-anchor` and markers. Author diagrams as inline SVG in the source; `build.py` turns them into `data:image/svg+xml` `<img>`.
    - Every `<svg>` needs `viewBox="0 0 W H"`.
    - Page CSS does **not** reach inside an image. Style the SVG with attributes, or with a `<style>` _inside_ the `<svg>`.
+   - Give each `<svg>` an `aria-label` that says what the diagram shows, not "diagram": it becomes the image's alt text.
    - Give `text` elements explicit `text-anchor`. The default font is Segoe UI; set `font-family` on the `<svg>` to change it.
 3. **Interactivity is `<details>`/`<summary>` only.** CSS `:hover` is fine. Avoid `:target`, checkbox hacks, `popover` and custom URL schemes.
 4. **Nothing external, and no fixed positioning.** That means no remote fonts, images, `@import` or `<link rel=stylesheet>`; use local font stacks. The one positioned element is the contents rail: `nav.toc` in the template's `.shell` grid is `position:sticky`. A viewer that does not honour it shows the rail as a plain left column that scrolls away, which still reads well; `build.py` warns about sticky or fixed anywhere else.
@@ -97,6 +98,7 @@ What a sanitizing viewer does, and why each rule exists:
      - mojibake (`Â·`, `â†’`)
      - empty sections
      - a file tree whose descriptions wrap badly or whose guide lines misalign
+   - Re-run at `--width 500` to see it as a narrow pane or phone shows it: tags, tables and the contents list must not break.
    - Re-run at `--width 1400` (with `--closed`, as a reader first sees it) if the user has a wide screen, and once with `--theme dark` (the default is light) to check the dark theme and the diagrams' dark styles.
    - The render can be delegated to a subagent. Fixes stay with whoever authored the doc.
 8. Report what was verified: "checked via DOMPurify simulation + headless render". That is not the real viewer, so say so.
@@ -115,7 +117,7 @@ Every doc has one theme, named in the source head: `<meta name="doc-theme" conte
 | `paper`    | Serif type on cream, oxblood ink                                         | Long-form explainers, design narratives |
 
 - **Choosing:** use the theme the user names. Otherwise pick the one that best suits the subject and say which in the report, so the user can ask for another. A rebuild with `--theme` is all it takes to switch.
-- **Custom:** for a subject with its own palette (a brand, a product UI), set `content="custom"` and hand-edit the tokens in the theme region, keeping every token the theme files define, in all three blocks. To make a palette reusable, save it as a new file in `assets/themes/`.
+- **Custom:** for a subject with its own palette (a brand, a product UI), set `content="custom"` and hand-edit the tokens in the theme region, keeping every token the theme files define, in all three blocks. Text tokens need 4.5:1 contrast: `--fg`, `--muted` and `--accent` on every surface, and `--tk-*` and `--ln` on `--code-bg`. To make a palette reusable, save it as a new file in `assets/themes/`.
 - Every theme defines both light and dark; the page follows the reader's system setting, and a host's `data-theme` attribute wins.
 - **Diagrams follow the theme automatically.** Write SVG colors as `var(--token)` inside the SVG's own `<style>` (e.g. `.box{fill:var(--surface);stroke:var(--line)}`). `build.py` resolves them from the theme and appends a `prefers-color-scheme:dark` copy with the dark values, and sets the SVG's font to the theme's body font. Write no `@media` block yourself in that case; a style that has one is resolved with light values only.
 
@@ -148,10 +150,10 @@ madden/components/App.tsx         mod  @links  # registers the page
 The template is a starting point, not a look to keep. A doc should read as made for its subject, not as a generated page.
 
 - **Color comes from the theme** (see Themes). Never hard-code colors in the page body or diagrams; use tokens, so a theme switch restyles everything. A `custom` palette keeps the same rules: 4-6 colors from the subject's own world, a neutral with a slight hue toward the accent, a second accent for warnings, every color a token on `:root`, redefined for dark under `@media (prefers-color-scheme:dark)` guarded by `:root:not([data-theme="light"])` and again under `:root[data-theme="dark"]`.
-- **Layout.** A left contents rail (`nav.toc`, numbered sections, the excerpt date) beside one reading column. Open with a header: a mono eyebrow (repo, branch, commit, date), the title, a one- or two-sentence lede, the legend and, when figures matter, stat tiles (`.stats`). It stacks to one column under 900px.
-- **Type.** A display stack for headings (heavy weight, slight negative tracking), a body stack, a mono stack; one scale, kept to. Uppercase labels get letter-spacing. Running text stays near 75 characters wide.
+- **Layout.** A left contents rail (`nav.toc`, numbered sections, the excerpt date) beside one reading column. Open with a header: a mono eyebrow (repo, branch, commit, date), the title, a one- or two-sentence lede, the legend and, when figures matter, stat tiles (`.stats`). The header is a sibling before `nav.toc`, not inside `main`: under 900px the page stacks, and this order puts the title first and the contents after it, in columns.
+- **Type.** A display stack for headings (heavy weight, slight negative tracking), a body stack, a mono stack; one scale, kept to. Uppercase labels get letter-spacing. Running text and callouts stay near 75 characters wide.
 - **Restraint.** Borders, fills and radius mark separate objects (cards, tiles, diagrams), not every block. Callouts are a colored left rule, not a filled box. Tables use row rules only. No gradients, no emoji as section markers, no glow or shadows.
-- **Diagrams follow the theme.** Page CSS cannot reach a data-URI image, so give each `<svg>` its own `<style>` that uses `var(--token)` colors; `build.py` bakes in the theme's light and dark values (the template's example shows the pattern; arrowheads take a class, not a `fill=` attribute). A host's explicit theme toggle cannot reach inside the image; the diagram follows the system setting.
+- **Diagrams follow the theme.** Page CSS cannot reach a data-URI image, so give each `<svg>` its own `<style>` that uses `var(--token)` colors; `build.py` bakes in the theme's light and dark values (the template's example shows the pattern; arrowheads take a class, not a `fill=` attribute). Outline boxes with `--muted` or an accent; `--line` nearly disappears on a dark surface. A host's explicit theme toggle cannot reach inside the image; the diagram follows the system setting.
 
 ## Layout lessons (each one was a real bug)
 

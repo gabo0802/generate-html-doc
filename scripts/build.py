@@ -135,7 +135,7 @@ def render_filetrees(doc):
                 cls = ["ft-name"] + ([groups[n["group"]][0]] if n["group"] else []) \
                     + (["ft-dir"] if n["name"].endswith("/") or n["kids"] else []) + (["ft-del"] if n["status"] == "del" else [])
                 badge = f'<span class="ft-badge {n["status"]}">{n["status"]}</span>' if n["status"] else ""
-                rows.append(f'<tr><td class="ft-path"><span class="ft-guide">{guide}</span>'
+                rows.append(f'<tr><td class="ft-path"><span class="ft-guide" aria-hidden="true">{guide}</span>'
                             f'<span class="{" ".join(cls)}">{html.escape(n["name"])}</span></td>'
                             f'<td class="ft-st">{badge}</td><td class="ft-desc">{html.escape(n["desc"])}</td></tr>')
                 walk(n["kids"], "" if top else prefix + ("    " if last else "│   "), False)
@@ -199,8 +199,10 @@ def svg_to_img(doc):
         except ET.ParseError as e:
             raise SystemExit(f"svg is not well-formed XML ({e}): {svg[:160]}")
         b64 = base64.b64encode(svg.encode("utf-8")).decode()
+        if not label:
+            warnings.append("svg has no aria-label; say what the diagram shows (it becomes the image's alt text)")
         alt = html.escape(label.group(1).strip() if label else "diagram")
-        st = f"display:block;width:100%;max-width:{w}px;height:auto;" + (style.group(1) if style else "margin:8px 0")
+        st = f"display:block;width:100%;max-width:{w}px;height:auto;" + (style.group(1) if style else "margin:8px auto")
         return f'<img class="diagram" alt="{alt}" style="{st}" src="data:image/svg+xml;base64,{b64}">'
     n = len(re.findall(r"<svg\b", doc))
     doc = re.sub(r"<svg\b.*?</svg>", sub, doc, flags=re.S)
@@ -283,6 +285,8 @@ def main():
         doc, report = snippets.fill(doc, spec)
     elif re.search(r"<!--src:", doc):
         raise SystemExit(f"doc has <!--src:--> markers but no spec at {spec}")
+    if re.search(r'<span id="snip-date">\s*-?\s*</span>', doc):
+        warnings.append("no excerpts, so the excerpt date is empty; remove p.stamp from the contents rail")
     doc, n_tree = render_filetrees(doc)
     doc, n_code = bake_code(doc)
     doc, n_svg = svg_to_img(doc)

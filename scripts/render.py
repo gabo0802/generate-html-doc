@@ -3,9 +3,11 @@
 usage: python render.py DOC.html [--width 860] [--out-dir DIR] [--closed]
 Needs Edge, Chrome or Chromium (or set HTML_DOC_BROWSER to its executable) and Pillow.
 Prints the chunk paths; view every one.
+Several runs can go in parallel if each has its own --out-dir.
 Tip: render the sanitized output of sanitize.js, not the source, to see what the viewer sees.
 """
 import argparse
+import atexit
 import glob
 import os
 import pathlib
@@ -67,7 +69,8 @@ def main():
         page = re.sub(r"<details(?![^>]*\bopen\b)", "<details open", page)
 
     exe, W, H, STEP = browser(), a.width, 8000, 1600
-    profile = os.path.join(tempfile.gettempdir(), "html_doc_qa_profile")
+    profile = tempfile.mkdtemp(prefix="html_doc_qa_profile_")  # one per run, so several renders can run at once
+    atexit.register(shutil.rmtree, profile, ignore_errors=True)
     chunks, n = [], 0
     for idx in range(100):  # page through a tall doc with a negative top margin; tall windows fail
         tmp = os.path.join(a.out_dir, f"_page{idx}.html")
